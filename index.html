@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EL TROMPILLO | Alquiler de Mobiliario y Cotizador</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #proforma-modal, #proforma-modal * { visibility: visible; }
+            #proforma-modal { position: absolute; left: 0; top: 0; width: 100%; background: white; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased pb-24 lg:pb-0">
+
+    <!-- Navbar (Paleta Azul, Ploma y Blanca) -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-sm">
+                    <i data-lucide="tent" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight tracking-tight">EL TROMPILLO</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Alquiler de mobiliario, toldos y venta de bebidas</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2.5">
+                <button onclick="openImportModal()" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 px-3 py-2 rounded-xl transition flex items-center gap-1.5 border border-slate-200/80">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-blue-600"></i>
+                    <span class="hidden sm:inline">Actualizar Precios</span>
+                </button>
+                <button onclick="generateProforma()" class="hidden sm:inline-flex text-xs sm:text-sm font-semibold text-blue-700 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-2 rounded-xl transition items-center gap-1.5 border border-blue-200/80">
+                    <span>📄 Proforma</span>
+                </button>
+                <button onclick="toggleMobileCart()" class="lg:hidden relative bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-xs">
+                    <i data-lucide="receipt" class="w-4 h-4"></i>
+                    <span id="mobile-cart-total">Bs. 0.00</span>
+                    <span id="mobile-cart-badge" class="bg-white text-blue-700 text-xs font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Barra Accesible: Nombre de la Proforma / Cliente + Número de Teléfono -->
+    <div class="bg-blue-50/90 border-b border-blue-200/80 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+                    <label for="client-name" class="text-xs font-extrabold uppercase tracking-wider text-blue-900 flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="user-check" class="w-4 h-4 text-blue-600"></i>
+                        <span>Nombre Proforma / Cliente:</span>
+                    </label>
+                    <input type="text" id="client-name" oninput="syncClientName(this.value)" placeholder="Nombre del cliente o evento..." 
+                        class="w-full px-3.5 py-2 bg-white border-2 border-blue-300 focus:border-blue-600 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none shadow-2xs transition">
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+                    <label for="client-phone" class="text-xs font-extrabold uppercase tracking-wider text-blue-900 flex items-center gap-1.5 shrink-0">
+                        <i data-lucide="phone" class="w-4 h-4 text-blue-600"></i>
+                        <span>Teléfono Cliente:</span>
+                    </label>
+                    <input type="tel" id="client-phone" oninput="syncClientPhone(this.value)" placeholder="Ej. 70012345 / +591 7..." 
+                        class="w-full px-3.5 py-2 bg-white border-2 border-blue-300 focus:border-blue-600 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none shadow-2xs transition">
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-600 shrink-0">
+                <span class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-blue-600"></span> Alquiler × días
+                </span>
+                <span class="inline-flex items-center gap-1 bg-white px-2.5 py-1 rounded-lg border border-slate-200 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-slate-500"></span> Venta única
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- Left Column: Catalog -->
+            <div class="flex-1">
+                <!-- Search & Filters -->
+                <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 mb-6 space-y-4">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" placeholder="Buscar mesas, manteles, sillas, toldos, vasos, turril, cervezas..." 
+                            class="w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition">
+                    </div>
+                    
+                    <!-- Category Tabs con Emojis -->
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="category-filters">
+                        <button onclick="filterCategory('todos')" data-cat="todos" class="cat-btn active bg-blue-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition shadow-2xs">
+                            📋 Todos
+                        </button>
+                        <button onclick="filterCategory('mobiliario')" data-cat="mobiliario" class="cat-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                            🪑 Mesas y Sillas
+                        </button>
+                        <button onclick="filterCategory('toldos')" data-cat="toldos" class="cat-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                            ⛺ Toldos
+                        </button>
+                        <button onclick="filterCategory('menaje')" data-cat="menaje" class="cat-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                            🍽️ Menaje y Turril
+                        </button>
+                        <button onclick="filterCategory('cervezas')" data-cat="cervezas" class="cat-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                            🍻 Cervezas
+                        </button>
+                        <button onclick="filterCategory('gaseosas')" data-cat="gaseosas" class="cat-btn bg-slate-100 text-slate-600 hover:bg-slate-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition">
+                            🥤 Gaseosas y Hielo
+                        </button>
+                        <button onclick="generateProforma()" class="bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition">
+                            📄 Proforma
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Product Grid -->
+                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                    <!-- Products rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Right Column: Proforma Builder (Desktop Sticky) -->
+            <div id="cart-sidebar" class="hidden lg:block w-full lg:w-[400px] shrink-0">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 sticky top-24 overflow-hidden flex flex-col max-h-[calc(100vh-7rem)]">
+                    <div class="p-5 bg-slate-800 text-white flex items-center justify-between border-b border-slate-700">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <i data-lucide="file-text" class="w-5 h-5 text-blue-400 shrink-0"></i>
+                            <div class="min-w-0">
+                                <h2 class="font-bold text-base leading-tight">Tu Cotización / Pedido</h2>
+                                <p id="sidebar-client-preview" class="text-[11px] text-blue-300 truncate">Cliente General • Sin teléfono</p>
+                            </div>
+                        </div>
+                        <button onclick="clearCart()" class="text-xs text-slate-300 hover:text-white underline shrink-0">Vaciar</button>
+                    </div>
+
+                    <!-- Event Details Quick Form -->
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Fecha Evento</label>
+                                <input type="date" id="event-date" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Días Alquiler</label>
+                                <div class="flex items-center bg-white border border-slate-200 rounded-lg overflow-hidden">
+                                    <button onclick="changeDays(-1)" class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 font-bold">-</button>
+                                    <input type="number" id="rental-days" value="1" min="1" max="30" onchange="updateTotals()" class="w-full text-center text-xs font-bold text-slate-900 focus:outline-none">
+                                    <button onclick="changeDays(1)" class="px-2.5 py-1 text-slate-600 hover:bg-slate-100 font-bold">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cart Items List -->
+                    <div id="cart-items" class="p-4 flex-1 overflow-y-auto space-y-3 min-h-[200px]">
+                        <!-- Items injected here -->
+                    </div>
+
+                    <!-- Cart Summary & Actions -->
+                    <div class="p-5 bg-slate-50 border-t border-slate-200 space-y-3">
+                        <div class="space-y-1.5 text-xs text-slate-600">
+                            <div class="flex justify-between">
+                                <span>Alquiler Mobiliario (<span id="summary-days">1</span> día/s):</span>
+                                <span id="subtotal-rental" class="font-semibold text-slate-800">Bs. 0.00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Venta Bebidas y Consumibles:</span>
+                                <span id="subtotal-sale" class="font-semibold text-slate-800">Bs. 0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-1">
+                                <label class="flex items-center gap-1.5 cursor-pointer">
+                                    <input type="checkbox" id="include-delivery" onchange="updateTotals()" class="rounded text-blue-600 focus:ring-blue-600">
+                                    <span>Incluir Transporte / Delivery</span>
+                                </label>
+                                <span id="delivery-cost" class="font-semibold text-slate-800">Bs. 0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-200 flex items-baseline justify-between">
+                            <span class="text-sm font-bold text-slate-900">TOTAL ESTIMADO</span>
+                            <span id="cart-total" class="text-2xl font-extrabold text-blue-700">Bs. 0.00</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button onclick="generateProforma()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-sm">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                                <span>Ver Proforma</span>
+                            </button>
+                            <button onclick="sendWhatsApp()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-sm">
+                                <i data-lucide="message-circle" class="w-4 h-4 text-blue-400"></i>
+                                <span>Pedir WhatsApp</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Mobile Bottom Sticky Bar -->
+    <div class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 p-3 z-30 flex items-center justify-between shadow-lg">
+        <div>
+            <p class="text-[11px] text-slate-500 font-medium">Total Cotización (<span id="bottom-count">0</span> ítems)</p>
+            <p id="bottom-total" class="text-lg font-extrabold text-blue-700">Bs. 0.00</p>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="generateProforma()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>Proforma</span>
+            </button>
+            <button onclick="sendWhatsApp()" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="send" class="w-4 h-4 text-blue-400"></i>
+                <span>WhatsApp</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL: Proforma Oficial / Imprimible -->
+    <div id="proforma-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden my-8 border border-slate-200">
+            <!-- Modal Header (No Print) con Botón para Regresar sin perder datos -->
+            <div class="bg-slate-100 px-4 sm:px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 no-print">
+                <button onclick="closeProforma()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Seguir agregando / Editar pedido</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir / PDF
+                    </button>
+                    <button onclick="closeProforma()" aria-label="Cerrar proforma" class="text-slate-500 hover:text-slate-800 p-1.5 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable Document Body -->
+            <div class="p-6 sm:p-8 space-y-6" id="proforma-content">
+                <div class="flex flex-col sm:flex-row justify-between items-start gap-4 border-b border-slate-200 pb-6">
+                    <div>
+                        <div class="flex items-center gap-2 text-blue-700 font-extrabold text-xl">
+                            <i data-lucide="tent" class="w-6 h-6"></i>
+                            <span>EL TROMPILLO</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Alquiler de Mesas, Sillas, Toldos, Menaje y Venta de Bebidas</p>
+                        <p class="text-xs text-slate-500">Santa Cruz de la Sierra, Bolivia</p>
+                    </div>
+                    <div class="sm:text-right">
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col sm:flex-row justify-between gap-3 text-xs">
+                    <div class="space-y-1">
+                        <div>
+                            <span class="text-slate-500">Nombre Proforma / Cliente: </span>
+                            <span id="prof-client" class="font-bold text-slate-900 text-sm">Cliente General</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Teléfono Cliente: </span>
+                            <span id="prof-phone" class="font-bold text-slate-800 text-sm">No registrado</span>
+                        </div>
+                    </div>
+                    <div class="sm:text-right">
+                        <span class="text-slate-500 block">Duración de Alquiler:</span>
+                        <span id="prof-days" class="font-bold text-blue-700 text-sm">1 Día</span>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b-2 border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                                <th class="py-2.5">Descripción</th>
+                                <th class="py-2.5 text-center">Tipo</th>
+                                <th class="py-2.5 text-center">Cant.</th>
+                                <th class="py-2.5 text-right">P. Unit</th>
+                                <th class="py-2.5 text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="prof-table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Totals -->
+                <div class="flex justify-end pt-4 border-t border-slate-200">
+                    <div class="w-full sm:w-64 space-y-2 text-xs">
+                        <div class="flex justify-between text-slate-600">
+                            <span>Subtotal Alquiler:</span>
+                            <span id="prof-sub-rental" class="font-medium">Bs. 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Subtotal Bebidas/Venta:</span>
+                            <span id="prof-sub-sale" class="font-medium">Bs. 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>Transporte / Delivery:</span>
+                            <span id="prof-delivery" class="font-medium">Bs. 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-300">
+                            <span>TOTAL PROFORMA:</span>
+                            <span id="prof-total" class="text-blue-700">Bs. 0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-[11px] text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-1">
+                        <p class="font-semibold text-slate-700">Condiciones del Servicio:</p>
+                        <p>• Cotización válida por 7 días. Los ítems de alquiler se multiplican por los días seleccionados.</p>
+                    </div>
+                    <button onclick="closeProforma()" class="no-print shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition">
+                        + Seguir agregando
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Importar / Pegar datos desde Excel / Sheets -->
+    <div id="import-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 border border-slate-200">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900 flex items-center gap-2">
+                    <i data-lucide="table" class="w-5 h-5 text-blue-600"></i>
+                    Cargar Precios desde tu Hoja
+                </h3>
+                <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Copia las filas de tu Google Sheets (Columnas: <strong>Nombre, Categoría, Tipo [alquiler/venta], Precio</strong>) y pégalas aquí abajo para actualizar el catálogo al instante:
+            </p>
+            <textarea id="paste-data-area" rows="6" placeholder="Ejemplo:
+Mesa cuadrada tipo maletín, mobiliario, alquiler, 25
+Silla plástica sin brazos, mobiliario, alquiler, 2.50
+Toldo chico 3x3, toldos, alquiler, 300
+Cerveza Paceña, cervezas, venta, 165" 
+                class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:ring-2 focus:ring-blue-600 focus:outline-none"></textarea>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeImportModal()" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
+                <button onclick="processImportedData()" class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-sm">Actualizar Catálogo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed top-20 right-4 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transform translate-x-full opacity-0 transition-all duration-300 z-50 border border-blue-500/40">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-blue-400"></i>
+        <span id="toast-msg">Producto agregado</span>
+    </div>
+
+    <script>
+        // Catálogo oficial de EL TROMPILLO con los productos, precios y emojis acordados
+        let catalog = [
+            // Mobiliario (Alquiler)
+            { id: 1, name: "Mesa cuadrada tipo maletín", category: "mobiliario", type: "alquiler", price: 25.00, unit: "por día", desc: "Mesa plegable tipo maletín.", badge: "Alquiler", emoji: "🪑" },
+            { id: 2, name: "Mantel para mesa cuadrada tipo maletín", category: "mobiliario", type: "alquiler", price: 20.00, unit: "por día", desc: "Mantel a medida para mesa cuadrada.", badge: "Alquiler", emoji: "🧺" },
+            { id: 3, name: "Mesa redonda", category: "mobiliario", type: "alquiler", price: 0.00, unit: "por día", desc: "Mesa redonda para eventos (precio editable).", badge: "Alquiler", emoji: "⭕" },
+            { id: 4, name: "Mantel para mesa redonda", category: "mobiliario", type: "alquiler", price: 0.00, unit: "por día", desc: "Mantel circular para mesa redonda (precio editable).", badge: "Alquiler", emoji: "🧵" },
+            { id: 5, name: "Silla plástica sin brazos", category: "mobiliario", type: "alquiler", price: 2.50, unit: "por día", desc: "Silla plástica estándar apilable.", badge: "Alquiler", emoji: "🪑" },
+            { id: 6, name: "Silla plástica con brazos", category: "mobiliario", type: "alquiler", price: 0.00, unit: "por día", desc: "Silla plástica con apoyabrazos (precio editable).", badge: "Alquiler", emoji: "🛋️" },
+
+            // Toldos (Alquiler)
+            { id: 7, name: "Toldo chico (2x3 / 3x3 / 3x4 m)", category: "toldos", type: "alquiler", price: 300.00, unit: "por día", desc: "Medidas compactas: Bs. 250 / 300 / 330.", badge: "Alquiler", emoji: "⛺" },
+            { id: 8, name: "Toldo mediano (5x3 / 4x4 / 5x4 m)", category: "toldos", type: "alquiler", price: 380.00, unit: "por día", desc: "Medidas medianas: Bs. 350 / 380 / 400.", badge: "Alquiler", emoji: "⛺" },
+            { id: 9, name: "Toldo grande (6x6 hasta 10x10 m)", category: "toldos", type: "alquiler", price: 700.00, unit: "por día", desc: "Base 6x6 m Bs. 700 (hasta 10x10 m Bs. 1.200).", badge: "Alquiler", emoji: "⛺" },
+
+            // Menaje, Choperas y Accesorios (Alquiler)
+            { id: 10, name: "Platos", category: "menaje", type: "alquiler", price: 3.00, unit: "por día", desc: "Vajilla por unidad y día.", badge: "Alquiler", emoji: "🍽️" },
+            { id: 11, name: "Cubiertos (juego)", category: "menaje", type: "alquiler", price: 2.00, unit: "por día", desc: "Juego de cubiertos por día.", badge: "Alquiler", emoji: "🍴" },
+            { id: 12, name: "Vasos whisky", category: "menaje", type: "alquiler", price: 2.00, unit: "por día", desc: "Vaso corto de vidrio por día.", badge: "Alquiler", emoji: "🥃" },
+            { id: 13, name: "Vasos soderos", category: "menaje", type: "alquiler", price: 2.00, unit: "por día", desc: "Vaso largo sodero por día.", badge: "Alquiler", emoji: "🥤" },
+            { id: 14, name: "Conservadora para cerveza", category: "menaje", type: "alquiler", price: 0.00, unit: "por día", desc: "Conservadora térmica (precio editable).", badge: "Alquiler", emoji: "🧊" },
+            { id: 15, name: "Alquiler de turril", category: "menaje", type: "alquiler", price: 20.00, unit: "por día", desc: "Alquiler de turril por día.", badge: "Alquiler", emoji: "🛢️" },
+
+            // Cervezas (Venta - Pago único)
+            { id: 16, name: "Fardo Cerveza Huari Natural", category: "cervezas", type: "venta", price: 800.00, unit: "pago único", desc: "Fardo natural — venta directa sin multiplicar por días.", badge: "Venta", emoji: "🍺" },
+            { id: 17, name: "Fardo Cerveza Huari Fría", category: "cervezas", type: "venta", price: 820.00, unit: "pago único", desc: "Fardo fría — venta directa sin multiplicar por días.", badge: "Venta", emoji: "❄️" },
+            { id: 18, name: "Fardo Cerveza Paceña Natural", category: "cervezas", type: "venta", price: 600.00, unit: "pago único", desc: "Fardo natural — venta directa sin multiplicar por días.", badge: "Venta", emoji: "🍺" },
+            { id: 19, name: "Fardo Cerveza Paceña Fría", category: "cervezas", type: "venta", price: 620.00, unit: "pago único", desc: "Fardo fría — venta directa sin multiplicar por días.", badge: "Venta", emoji: "❄️" },
+            { id: 20, name: "Cerveza Macanuda", category: "cervezas", type: "venta", price: 0.00, unit: "pago único", desc: "Venta directa sin multiplicar por días (precio editable).", badge: "Venta", emoji: "🍻" },
+
+            // Gaseosas y otros (Venta - Pago único)
+            { id: 21, name: "Paquete de Coca-Cola / Soda 3L", category: "gaseosas", type: "venta", price: 132.00, unit: "pago único", desc: "Paquete de soda 3 litros.", badge: "Venta", emoji: "🥤" },
+            { id: 22, name: "Bolsa de hielo picado", category: "gaseosas", type: "venta", price: 60.00, unit: "pago único", desc: "Bolsa de hielo picado / paquete de agua.", badge: "Venta", emoji: "🧊" }
+        ];
+
+        let cart = {}; // { productId: quantity }
+        let currentCategory = 'todos';
+        let searchQuery = '';
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('event-date').valueAsDate = tomorrow;
+
+            renderProducts();
+            renderCart();
+
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                renderProducts();
+            });
+        });
+
+        function formatBs(amount) {
+            return 'Bs. ' + Number(amount).toFixed(2);
+        }
+
+        function syncClientContactPreview() {
+            const nameVal = (document.getElementById('client-name')?.value || '').trim() || 'Cliente General';
+            const phoneVal = (document.getElementById('client-phone')?.value || '').trim() || 'Sin teléfono';
+            const previewEl = document.getElementById('sidebar-client-preview');
+            if (previewEl) {
+                previewEl.textContent = `${nameVal} • ${phoneVal}`;
+            }
+        }
+
+        function syncClientName(val) {
+            syncClientContactPreview();
+        }
+
+        function syncClientPhone(val) {
+            syncClientContactPreview();
+        }
+
+        function updateItemPrice(id, newVal) {
+            const prod = catalog.find(p => p.id === id);
+            if (!prod) return;
+            const parsed = parseFloat(newVal);
+            prod.price = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+            renderCart();
+        }
+
+        function filterCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-600');
+                    btn.classList.add('bg-blue-600', 'text-white', 'shadow-2xs');
+                } else {
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                    btn.classList.remove('bg-blue-600', 'text-white', 'shadow-2xs');
+                }
+            });
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            const filtered = catalog.filter(item => {
+                const matchCat = currentCategory === 'todos' || item.category === currentCategory;
+                const matchSearch = item.name.toLowerCase().includes(searchQuery) || item.desc.toLowerCase().includes(searchQuery);
+                return matchCat && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 bg-white rounded-2xl border border-slate-200">
+                    <p class="text-slate-500 text-sm">No se encontraron productos con ese filtro.</p>
+                </div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => {
+                const qty = cart[item.id] || 0;
+                const isRental = item.type === 'alquiler';
+                const typeBadge = isRental 
+                    ? `<span class="bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase">Alquiler</span>`
+                    : `<span class="bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold px-2 py-0.5 rounded-md uppercase">Venta</span>`;
+
+                return `
+                <div class="bg-white rounded-2xl p-4 border ${qty > 0 ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200'} shadow-xs hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div class="w-11 h-11 rounded-xl ${isRental ? 'bg-blue-50 border border-blue-100' : 'bg-slate-100 border border-slate-200'} flex items-center justify-center shrink-0 text-2xl select-none" aria-hidden="true">
+                                ${item.emoji || '📦'}
+                            </div>
+                            ${typeBadge}
+                        </div>
+                        <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${item.name}</h3>
+                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${item.desc}</p>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-xs font-bold text-slate-500">Bs.</span>
+                                <input type="number" step="0.50" min="0" value="${Number(item.price).toFixed(2)}" 
+                                    onchange="updateItemPrice(${item.id}, this.value)"
+                                    aria-label="Precio de ${item.name}"
+                                    class="w-20 px-1.5 py-0.5 bg-slate-50 hover:bg-blue-50/60 focus:bg-white border border-slate-200 focus:border-blue-600 rounded-lg text-sm font-extrabold text-slate-900 focus:outline-none">
+                            </div>
+                            <span class="block text-[11px] text-slate-400 mt-0.5">${item.unit}</span>
+                        </div>
+
+                        ${qty === 0 ? `
+                            <button onclick="updateQty(${item.id}, 1)" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar
+                            </button>
+                        ` : `
+                            <div class="flex items-center bg-blue-50 rounded-xl p-1 border border-blue-200">
+                                <button onclick="updateQty(${item.id}, -1)" class="w-7 h-7 flex items-center justify-center bg-white rounded-lg text-slate-700 font-bold shadow-2xs hover:bg-slate-50">-</button>
+                                <span class="w-8 text-center text-xs font-extrabold text-blue-900">${qty}</span>
+                                <button onclick="updateQty(${item.id}, 1)" class="w-7 h-7 flex items-center justify-center bg-blue-600 text-white rounded-lg font-bold shadow-2xs hover:bg-blue-700">+</button>
+                            </div>
+                        `}
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function updateQty(id, delta) {
+            const current = cart[id] || 0;
+            const next = current + delta;
+            if (next <= 0) {
+                delete cart[id];
+            } else {
+                cart[id] = next;
+                if (current === 0) {
+                    const prod = catalog.find(p => p.id === id);
+                    showToast(`Agregado: ${prod.name}`);
+                }
+            }
+            renderProducts();
+            renderCart();
+        }
+
+        function changeDays(delta) {
+            const input = document.getElementById('rental-days');
+            let val = parseInt(input.value) || 1;
+            val = Math.max(1, Math.min(30, val + delta));
+            input.value = val;
+            updateTotals();
+        }
+
+        function clearCart() {
+            cart = {};
+            renderProducts();
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            const itemIds = Object.keys(cart);
+
+            if (itemIds.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4">
+                        <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
+                            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-xs font-medium text-slate-600">Tu cotización está vacía</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Selecciona mesas, sillas, toldos o bebidas del catálogo para calcular tu presupuesto.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                updateTotals();
+                return;
+            }
+
+            container.innerHTML = itemIds.map(id => {
+                const item = catalog.find(p => p.id == id);
+                const qty = cart[id];
+                const isRental = item.type === 'alquiler';
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${item.name}</p>
+                            <p class="text-[11px] text-slate-500">
+                                ${formatBs(item.price)} ${isRental ? 'x día' : 'c/u'} 
+                                <span class="inline-block ml-1 text-[10px] font-semibold ${isRental ? 'text-blue-600' : 'text-slate-600'}">(${item.type})</span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="updateQty(${item.id}, -1)" class="w-6 h-6 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-600 hover:bg-slate-100">-</button>
+                            <span class="w-6 text-center text-xs font-bold text-slate-900">${qty}</span>
+                            <button onclick="updateQty(${item.id}, 1)" class="w-6 h-6 bg-white border border-slate-200 rounded-md text-xs font-bold text-slate-600 hover:bg-slate-100">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            updateTotals();
+        }
+
+        function updateTotals() {
+            const days = Math.max(1, parseInt(document.getElementById('rental-days').value) || 1);
+            const includeDelivery = document.getElementById('include-delivery').checked;
+            
+            let subRental = 0;
+            let subSale = 0;
+            let totalItems = 0;
+
+            Object.keys(cart).forEach(id => {
+                const item = catalog.find(p => p.id == id);
+                const qty = cart[id];
+                totalItems += qty;
+                if (item.type === 'alquiler') {
+                    subRental += item.price * qty * days;
+                } else {
+                    subSale += item.price * qty;
+                }
+            });
+
+            const delivery = (includeDelivery && totalItems > 0) ? 50 : 0;
+            const grandTotal = subRental + subSale + delivery;
+
+            document.getElementById('summary-days').textContent = days;
+            document.getElementById('subtotal-rental').textContent = formatBs(subRental);
+            document.getElementById('subtotal-sale').textContent = formatBs(subSale);
+            document.getElementById('delivery-cost').textContent = formatBs(delivery);
+            document.getElementById('cart-total').textContent = formatBs(grandTotal);
+
+            // Mobile indicators
+            document.getElementById('mobile-cart-total').textContent = formatBs(grandTotal);
+            document.getElementById('mobile-cart-badge').textContent = totalItems;
+            document.getElementById('bottom-count').textContent = totalItems;
+            document.getElementById('bottom-total').textContent = formatBs(grandTotal);
+
+            return { days, subRental, subSale, delivery, grandTotal, totalItems };
+        }
+
+        function toggleMobileCart() {
+            const sidebar = document.getElementById('cart-sidebar');
+            sidebar.classList.toggle('hidden');
+            sidebar.classList.toggle('fixed');
+            sidebar.classList.toggle('inset-0');
+            sidebar.classList.toggle('z-40');
+            sidebar.classList.toggle('bg-white');
+            sidebar.classList.toggle('p-4');
+            sidebar.classList.toggle('overflow-y-auto');
+        }
+
+        function generateProforma() {
+            const itemIds = Object.keys(cart);
+            if (itemIds.length === 0) {
+                showToast("Agrega al menos un producto para generar la proforma.");
+                return;
+            }
+
+            const totals = updateTotals();
+            const clientName = document.getElementById('client-name').value.trim() || "Cliente General";
+            const clientPhone = document.getElementById('client-phone').value.trim() || "No registrado";
+            const eventDate = document.getElementById('event-date').value || "Por confirmar";
+            const today = new Date().toLocaleDateString('es-BO');
+
+            document.getElementById('prof-issue-date').textContent = today;
+            document.getElementById('prof-event-date').textContent = eventDate;
+            document.getElementById('prof-client').textContent = clientName;
+            document.getElementById('prof-phone').textContent = clientPhone;
+            document.getElementById('prof-days').textContent = `${totals.days} ${totals.days === 1 ? 'Día' : 'Días'}`;
+            document.getElementById('prof-number').textContent = Math.floor(10000 + Math.random() * 90000);
+
+            const tbody = document.getElementById('prof-table-body');
+            tbody.innerHTML = itemIds.map(id => {
+                const item = catalog.find(p => p.id == id);
+                const qty = cart[id];
+                const isRental = item.type === 'alquiler';
+                const rowTotal = isRental ? (item.price * qty * totals.days) : (item.price * qty);
+
+                return `
+                    <tr>
+                        <td class="py-2.5 font-medium text-slate-800">${item.name}</td>
+                        <td class="py-2.5 text-center capitalize text-slate-500">${item.type} ${isRental ? `(${totals.days}d)` : ''}</td>
+                        <td class="py-2.5 text-center font-semibold">${qty}</td>
+                        <td class="py-2.5 text-right text-slate-600">${formatBs(item.price)}</td>
+                        <td class="py-2.5 text-right font-bold text-slate-900">${formatBs(rowTotal)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('prof-sub-rental').textContent = formatBs(totals.subRental);
+            document.getElementById('prof-sub-sale').textContent = formatBs(totals.subSale);
+            document.getElementById('prof-delivery').textContent = formatBs(totals.delivery);
+            document.getElementById('prof-total').textContent = formatBs(totals.grandTotal);
+
+            const modal = document.getElementById('proforma-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeProforma() {
+            const modal = document.getElementById('proforma-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function sendWhatsApp() {
+            const itemIds = Object.keys(cart);
+            if (itemIds.length === 0) {
+                showToast("Agrega productos antes de enviar el pedido.");
+                return;
+            }
+
+            const totals = updateTotals();
+            const clientName = document.getElementById('client-name').value.trim() || "Cliente";
+            const clientPhone = document.getElementById('client-phone').value.trim() || "No registrado";
+            const eventDate = document.getElementById('event-date').value || "Sin fecha";
+
+            let msg = `*EL TROMPILLO — COTIZACIÓN / PEDIDO*\n`;
+            msg += `👤 *Nombre Proforma / Cliente:* ${clientName}\n`;
+            msg += `📞 *Teléfono Cliente:* ${clientPhone}\n`;
+            msg += `📅 *Fecha Evento:* ${eventDate}\n`;
+            msg += `⏱️ *Días Alquiler:* ${totals.days}\n\n`;
+            msg += `*DETALLE DEL PEDIDO:*\n`;
+
+            itemIds.forEach(id => {
+                const item = catalog.find(p => p.id == id);
+                const qty = cart[id];
+                const isRental = item.type === 'alquiler';
+                const rowTotal = isRental ? (item.price * qty * totals.days) : (item.price * qty);
+                msg += `• ${item.emoji || '•'} ${qty}x ${item.name} (${item.type}) = *${formatBs(rowTotal)}*\n`;
+            });
+
+            if (totals.delivery > 0) {
+                msg += `\n🚚 *Transporte/Delivery:* ${formatBs(totals.delivery)}`;
+            }
+            msg += `\n💰 *TOTAL ESTIMADO: ${formatBs(totals.grandTotal)}*`;
+
+            const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        }
+
+        // Import Modal Functions
+        function openImportModal() {
+            const modal = document.getElementById('import-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeImportModal() {
+            const modal = document.getElementById('import-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function processImportedData() {
+            const raw = document.getElementById('paste-data-area').value.trim();
+            if (!raw) return;
+
+            const lines = raw.split('\n');
+            const newCatalog = [];
+            let idCounter = 1;
+
+            lines.forEach(line => {
+                const parts = line.includes('\t') ? line.split('\t') : line.split(',');
+                if (parts.length >= 2) {
+                    const name = parts[0].trim();
+                    const catRaw = (parts[1] || 'menaje').trim().toLowerCase();
+                    const typeRaw = (parts[2] || 'alquiler').trim().toLowerCase();
+                    const priceVal = parseFloat((parts[3] || parts[parts.length - 1]).replace(/[^\d.]/g, ''));
+
+                    if (name && !isNaN(priceVal)) {
+                        let category = 'menaje';
+                        let icon = 'package';
+                        if (catRaw.includes('mesa') || catRaw.includes('silla') || catRaw.includes('mob') || catRaw.includes('mantel')) {
+                            category = 'mobiliario';
+                            icon = 'armchair';
+                            emoji = '🪑';
+                        } else if (catRaw.includes('toldo') || catRaw.includes('carpa')) {
+                            category = 'toldos';
+                            icon = 'tent';
+                            emoji = '⛺';
+                        } else if (catRaw.includes('cerv') || catRaw.includes('guari') || catRaw.includes('pace') || catRaw.includes('maca')) {
+                            category = 'cervezas';
+                            icon = 'beer';
+                            emoji = '🍺';
+                        } else if (catRaw.includes('gas') || catRaw.includes('coca') || catRaw.includes('beb') || catRaw.includes('hielo')) {
+                            category = 'gaseosas';
+                            icon = 'cup-soda';
+                            emoji = '🥤';
+                        }
+
+                        const type = typeRaw.includes('vent') ? 'venta' : 'alquiler';
+
+                        newCatalog.push({
+                            id: idCounter++,
+                            name: name,
+                            category: category,
+                            type: type,
+                            price: priceVal,
+                            unit: type === 'alquiler' ? 'por día' : 'pago único',
+                            desc: `Servicio de ${type} disponible.`,
+                            badge: type === 'alquiler' ? 'Alquiler' : 'Venta',
+                            icon: icon,
+                            emoji: emoji
+                        });
+                    }
+                }
+            });
+
+            if (newCatalog.length > 0) {
+                catalog = newCatalog;
+                cart = {};
+                renderProducts();
+                renderCart();
+                closeImportModal();
+                showToast(`¡Catálogo actualizado con ${newCatalog.length} productos!`);
+            } else {
+                showToast("No se detectaron filas válidas. Revisa el formato.");
+            }
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = text;
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-x-full', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
